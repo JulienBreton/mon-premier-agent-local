@@ -1,0 +1,83 @@
+"""Mon premier agent local.
+
+Un agent minimal : un petit modèle (via Ollama), un outil qui crée un fichier,
+et un harnais qui fait tourner la boucle.
+"""
+
+from pathlib import Path
+
+import ollama
+
+# --- Réglages ---------------------------------------------------------------
+MODELE = "qwen2.5:3b"
+DOSSIER = Path(__file__).parent / "agent_sortie"   # le seul dossier autorisé
+TOURS_MAX = 5                                      # garde-fou : nombre de tours maximum
+
+DOSSIER.mkdir(exist_ok=True)
+
+
+# --- Outil ------------------------------------------------------------------
+def creer_fichier(nom: str, contenu: str) -> str:
+    """Crée un fichier texte dans le dossier de sortie.
+
+    Args:
+        nom: nom du fichier, sans chemin (ex. notes.txt)
+        contenu: texte à écrire dans le fichier
+
+    Returns:
+        Un message qui indique si le fichier a été créé ou refusé.
+    """
+    chemin = (DOSSIER / nom).resolve()
+    if chemin.parent != DOSSIER.resolve():         # garde-fou : pas de sortie du dossier
+        return "Refusé : le fichier doit être dans le dossier de sortie."
+    chemin.write_text(contenu, encoding="utf-8")
+    return f"Fichier créé : {chemin.name} ({len(contenu)} caractères)"
+
+
+OUTILS = {"creer_fichier": creer_fichier}
+
+
+# --- Harnais ----------------------------------------------------------------
+def main() -> None:
+    messages = [
+        {
+            "role": "system",
+            "content": "Tu crées des fichiers avec l'outil creer_fichier quand on te le demande.",
+        },
+        {"role": "user", "content": input("Ta demande : ")},
+    ]
+
+    for tour in range(TOURS_MAX):
+        print(f"\n--- tour {tour + 1} ({len(messages)} messages dans le contexte) ---")
+
+        reponse = ollama.chat(model=MODELE, messages=messages, tools=[creer_fichier])
+        messages.append(reponse.message)
+
+        # Pas d'outil demandé : le modèle a fini, on affiche sa réponse.
+        if not reponse.message.tool_calls:
+            print(reponse.message.content)
+            return
+
+        # Le modèle demande un ou plusieurs outils : c'est le harnais qui les exécute.
+        for appel in reponse.message.tool_calls:
+            nom_outil = appel.function.name
+            arguments = appel.function.arguments
+            print(f"[harnais] le modèle demande : {nom_outil}({arguments})")
+
+            outil = OUTILS.get(nom_outil)
+            if outil is None:
+                resultat = f"Erreur : l'outil {nom_outil} n'existe pas."
+            else:
+                try:
+                    resultat = outil(**arguments)
+                except TypeError as erreur:            # arguments manquants ou en trop
+                    resultat = f"Erreur dans les arguments : {erreur}"
+
+            print(f"[harnais] résultat : {resultat}")
+            messages.append({"role": "tool", "content": resultat})
+
+    print(f"\n[harnais] arrêt : {TOURS_MAX} tours atteints sans réponse finale.")
+
+
+if __name__ == "__main__":
+    main()
