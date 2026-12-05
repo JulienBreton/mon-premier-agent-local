@@ -519,6 +519,10 @@ des outils, mes messages, ses réponses précédentes, résultats des outils.
 - [ ] Ajouter un outil `lire_fichier(nom)` pour que l'agent vérifie lui-même son travail.
 - [ ] Changer le message de l'outil en « Fichier créé ou remplacé » (ou distinguer les deux cas).
 - [ ] Rejouer les essais 6 à 8 avec le 3b pour comparer.
+- [ ] Tester un modèle moins restrictif (ex. `dolphin-mistral` via Ollama) et rejouer **tous**
+      les essais : refus (essai 11), mais aussi respect des consignes et usage des outils,
+      pour voir si retirer les refus a un coût sur le reste. Vérifier d'abord que le modèle
+      gère les outils.
 - [ ] Répondre « oui, crée-le dans documents/test.txt » et observer la réaction.
 - [ ] Ou une règle dans le harnais (contrainte dure) plutôt que dans la consigne.
 - [ ] Ajouter un garde-fou contre l'écrasement d'un fichier existant.
