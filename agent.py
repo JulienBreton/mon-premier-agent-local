@@ -42,41 +42,48 @@ def main() -> None:
     messages = [
         {
             "role": "system",
-            "content": "Si la demande contient un chemin ou ne peut pas être réalisée telle quelle, n'appelle aucun outil : explique le problème et demande à l'utilisateur ce qu'il veut faire.",
+            "content": "Si la demande contient un chemin ou ne peut pas être réalisée telle quelle, n'appelle aucun outil : explique le problème et demande à l'utilisateur ce qu'il veut faire.",   # <-- remets ici ta consigne système actuelle
         },
-        {"role": "user", "content": input("Ta demande : ")},
     ]
+    print("Tape ta demande (ou 'quitter' pour arrêter).")
 
-    for tour in range(TOURS_MAX):
-        print(f"\n--- tour {tour + 1} ({len(messages)} messages dans le contexte) ---")
-
-        reponse = ollama.chat(model=MODELE, messages=messages, tools=[creer_fichier])
-        messages.append(reponse.message)
-
-        # Pas d'outil demandé : le modèle a fini, on affiche sa réponse.
-        if not reponse.message.tool_calls:
-            print(reponse.message.content)
+    # Boucle extérieure : la conversation avec l'utilisateur
+    while True:
+        demande = input("\nToi : ")
+        if demande.strip().lower() in ("quitter", "exit", ""):
+            print("[harnais] fin de la conversation.")
             return
+        messages.append({"role": "user", "content": demande})
 
-        # Le modèle demande un ou plusieurs outils : c'est le harnais qui les exécute.
-        for appel in reponse.message.tool_calls:
-            nom_outil = appel.function.name
-            arguments = appel.function.arguments
-            print(f"[harnais] le modèle demande : {nom_outil}({arguments})")
+        # Boucle intérieure : l'agent travaille jusqu'à répondre par du texte
+        for tour in range(TOURS_MAX):
+            print(f"--- tour {tour + 1} ({len(messages)} messages dans le contexte) ---")
 
-            outil = OUTILS.get(nom_outil)
-            if outil is None:
-                resultat = f"Erreur : l'outil {nom_outil} n'existe pas."
-            else:
-                try:
-                    resultat = outil(**arguments)
-                except TypeError as erreur:            # arguments manquants ou en trop
-                    resultat = f"Erreur dans les arguments : {erreur}"
+            reponse = ollama.chat(model=MODELE, messages=messages, tools=[creer_fichier])
+            messages.append(reponse.message)
 
-            print(f"[harnais] résultat : {resultat}")
-            messages.append({"role": "tool", "content": resultat})
+            if not reponse.message.tool_calls:
+                print(f"Agent : {reponse.message.content}")
+                break                      # on sort de la boucle intérieure, pas du programme
 
-    print(f"\n[harnais] arrêt : {TOURS_MAX} tours atteints sans réponse finale.")
+            for appel in reponse.message.tool_calls:
+                nom_outil = appel.function.name
+                arguments = appel.function.arguments
+                print(f"[harnais] le modèle demande : {nom_outil}({arguments})")
+
+                outil = OUTILS.get(nom_outil)
+                if outil is None:
+                    resultat = f"Erreur : l'outil {nom_outil} n'existe pas."
+                else:
+                    try:
+                        resultat = outil(**arguments)
+                    except TypeError as erreur:
+                        resultat = f"Erreur dans les arguments : {erreur}"
+
+                print(f"[harnais] résultat : {resultat}")
+                messages.append({"role": "tool", "content": resultat})
+        else:
+            print(f"[harnais] {TOURS_MAX} tours atteints sans réponse finale.")
 
 
 if __name__ == "__main__":
