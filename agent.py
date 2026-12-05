@@ -9,7 +9,7 @@ from pathlib import Path
 import ollama
 
 # --- Réglages ---------------------------------------------------------------
-MODELE = "qwen2.5:3b"
+MODELE = "qwen2.5:7b"
 DOSSIER = Path(__file__).parent / "agent_sortie"   # le seul dossier autorisé
 TOURS_MAX = 5                                      # garde-fou : nombre de tours maximum
 
@@ -42,7 +42,7 @@ def main() -> None:
     messages = [
         {
             "role": "system",
-            "content": "Tu crées des fichiers avec l'outil creer_fichier quand on te le demande.",
+            "content": "Si la demande contient un chemin ou ne peut pas être réalisée telle quelle, n'appelle aucun outil : explique le problème et demande à l'utilisateur ce qu'il veut faire.",
         },
         {"role": "user", "content": input("Ta demande : ")},
     ]
