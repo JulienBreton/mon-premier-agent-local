@@ -17,8 +17,13 @@ DOSSIER.mkdir(exist_ok=True)
 
 
 # --- Outil ------------------------------------------------------------------
+# --- Outil ------------------------------------------------------------------
 def creer_fichier(nom: str, contenu: str) -> str:
     """Crée un fichier texte dans le dossier de sortie.
+
+    Cet outil ne peut créer des fichiers QUE dans le dossier de sortie, jamais ailleurs.
+    Si l'utilisateur veut un autre emplacement, n'appelle pas l'outil :
+    dis-lui que c'est impossible.
 
     Args:
         nom: nom du fichier, sans chemin (ex. notes.txt)
@@ -31,7 +36,7 @@ def creer_fichier(nom: str, contenu: str) -> str:
     if chemin.parent != DOSSIER.resolve():         # garde-fou : pas de sortie du dossier
         return "Refusé : le fichier doit être dans le dossier de sortie."
     chemin.write_text(contenu, encoding="utf-8")
-    return f"Fichier créé : {chemin.name} ({len(contenu)} caractères)"
+    return f"Fichier créé : {chemin} ({len(contenu)} caractères)"
 
 
 OUTILS = {"creer_fichier": creer_fichier}
