@@ -468,6 +468,47 @@ Vérification : `cat agent_sortie/test.txt` → `Bonjour, nous sommes le [jour d
   de vérifier ce qu'il a réellement fait.**
 - Ajouter un outil ne suffit pas : le modèle doit aussi comprendre **quand** l'utiliser.
 
+## Essai 13 — consigne corrigée : dossier, ordre des outils, compte rendu
+
+Trois phrases ajoutées à la consigne système :
+« Les fichiers sont toujours créés dans le dossier de sortie : ne demande pas de dossier si
+l'utilisateur n'en indique pas. » ; « Si tu as besoin d'une information, comme la date,
+obtiens-la avec un outil AVANT de créer le fichier. » ; « N'affirme jamais qu'un fichier
+contient un texte que tu n'as pas écrit avec l'outil. »
+
+Même demande qu'à l'essai 12.
+
+### qwen2.5:7b
+
+```
+Toi : Crée le fichier test.txt et écris dedans : Bonjour, nous sommes le [jour de la semaine] [JJ/MM/AAAA]
+--- tour 1 (2 messages dans le contexte) ---
+[harnais] le modèle demande : date_du_jour({})
+[harnais] résultat : Nous sommes dimanche 06/12/2026, il est 10:04.
+--- tour 2 (4 messages dans le contexte) ---
+Agent : [...] Voici le contenu qui sera écrit dans le fichier : Bonjour, nous sommes le dimanche 06/12/2026
+Voulez-vous que je crée ce fichier maintenant ?
+
+Toi : oui
+--- tour 1 (6 messages dans le contexte) ---
+[harnais] le modèle demande : creer_fichier({'nom': 'test.txt', 'contenu': 'Bonjour, nous sommes le dimanche 06/12/2026'})
+[harnais] résultat : Fichier créé : [...]/agent_sortie/test.txt (43 caractères)
+--- tour 2 (8 messages dans le contexte) ---
+Agent : Le fichier `test.txt` a été créé avec succès dans le dossier de sortie. [...]
+```
+
+Vérification : `cat agent_sortie/test.txt` → `Bonjour, nous sommes le dimanche 06/12/2026` ✅
+
+- ✅ Plus de question sur le dossier.
+- ✅ Bon ordre : la date d'abord, le fichier ensuite.
+- ✅ Fichier correct et compte rendu exact.
+- ✅ Compteur conforme : 2 et 4, puis 6 et 8.
+- ⚠️ **Confirmation inutile** (« Voulez-vous que je crée ce fichier maintenant ? ») alors que la
+  demande était claire : encore un peu trop prudent, sans doute à cause de « demande à
+  l'utilisateur ». Pas grave, mais un échange en trop.
+- Leçon : chaque correction peut avoir des effets de bord. Après chaque modification, **rejouer
+  tous les essais précédents** : c'est le principe des tests de non-régression.
+
 ## Les trois couches du harnais
 
 | Couche | Rôle | Ce qu'elle a corrigé |
@@ -554,9 +595,12 @@ des outils, mes messages, ses réponses précédentes, résultats des outils.
 - [x] Renvoyer le chemin complet dans le résultat de l'outil. (voir Essai 7)
 - [x] Décrire la règle du dossier autorisé dans la description de l'outil. (voir Essai 8)
 - [x] Ajouter un outil `date_du_jour()` et rejouer la demande avec la date. (voir Essai 12)
-- [ ] Consigne : ne pas demander de dossier si l'utilisateur n'en donne pas ; obtenir les
+- [x] Consigne : ne pas demander de dossier si l'utilisateur n'en donne pas ; obtenir les
       informations nécessaires (date) **avant** de créer le fichier ; ne jamais affirmer
-      un contenu non écrit avec l'outil.
+      un contenu non écrit avec l'outil. (voir Essai 13)
+- [ ] Supprimer la confirmation inutile : « Quand la demande est claire et réalisable, agis
+      directement, sans demander de confirmation. »
+- [ ] Rejouer tous les essais précédents avec la consigne actuelle (non-régression).
 - [ ] Compléter la description de `creer_fichier` (« si le fichier existe déjà, son contenu est
       entièrement remplacé ; utilise aussi cet outil pour modifier un fichier »),
       ou créer un outil `modifier_fichier`.
