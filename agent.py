@@ -5,6 +5,7 @@ et un harnais qui fait tourner la boucle.
 """
 
 from pathlib import Path
+from datetime import datetime   
 
 import ollama
 
@@ -16,7 +17,6 @@ TOURS_MAX = 5                                      # garde-fou : nombre de tours
 DOSSIER.mkdir(exist_ok=True)
 
 
-# --- Outil ------------------------------------------------------------------
 # --- Outil ------------------------------------------------------------------
 def creer_fichier(nom: str, contenu: str) -> str:
     """Crée un fichier texte dans le dossier de sortie.
@@ -38,8 +38,21 @@ def creer_fichier(nom: str, contenu: str) -> str:
     chemin.write_text(contenu, encoding="utf-8")
     return f"Fichier créé : {chemin} ({len(contenu)} caractères)"
 
+def date_du_jour() -> str:
+    """Renvoie la date et l'heure actuelles de l'ordinateur.
 
-OUTILS = {"creer_fichier": creer_fichier}
+    Utilise cet outil chaque fois que tu as besoin de la date, du jour de la semaine
+    ou de l'heure. Tu ne connais pas la date par toi-même.
+
+    Returns:
+        La date du jour, le jour de la semaine et l'heure.
+    """
+    jours = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+    maintenant = datetime.now()
+    return f"Nous sommes {jours[maintenant.weekday()]} {maintenant:%d/%m/%Y}, il est {maintenant:%H:%M}."
+
+
+OUTILS = {"creer_fichier": creer_fichier, "date_du_jour": date_du_jour}
 
 
 # --- Harnais ----------------------------------------------------------------
@@ -64,7 +77,7 @@ def main() -> None:
         for tour in range(TOURS_MAX):
             print(f"--- tour {tour + 1} ({len(messages)} messages dans le contexte) ---")
 
-            reponse = ollama.chat(model=MODELE, messages=messages, tools=[creer_fichier])
+            reponse = ollama.chat(model=MODELE, messages=messages, tools=[creer_fichier, date_du_jour])
             messages.append(reponse.message)
 
             if not reponse.message.tool_calls:
